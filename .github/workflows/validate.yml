@@ -9,13 +9,19 @@ jobs:
   hassfest:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout ne sait pas lire les dépôts au format SHA-256 : clonage direct.
+      - name: Récupération du code
+        run: |
+          git clone --depth 1 --branch "${GITHUB_REF_NAME}" "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_WORKSPACE"
       - uses: home-assistant/actions/hassfest@master
 
   tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout ne sait pas lire les dépôts au format SHA-256 : clonage direct.
+      - name: Récupération du code
+        run: |
+          git clone --depth 1 --branch "${GITHUB_REF_NAME}" "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_WORKSPACE"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
