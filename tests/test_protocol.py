@@ -1,0 +1,78 @@
+"""Tests du module protocole (sans Home Assistant)."""
+
+import pytest
+
+from custom_components.rfplayer_ng.protocol import (
+    RfplayerNotDetected,
+    build_order,
+    format_address,
+    parse_address,
+    parse_hello,
+    parse_json_frame,
+)
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [("A1", 0), ("a16", 15), ("B1", 16), ("P16", 255), ("12", 12), (" 0 ", 0), (200, 200)],
+)
+def test_parse_address(value, expected) -> None:
+    assert parse_address(value) == expected
+
+
+@pytest.mark.parametrize("value", ["Q1", "A17", "A0", "256", "-1", "abc", ""])
+def test_parse_address_invalid(value) -> None:
+    with pytest.raises(ValueError):
+        parse_address(value)
+
+
+def test_format_address_roundtrip() -> None:
+    for number in range(256):
+        assert parse_address(format_address(number)) == number
+
+
+def test_build_order() -> None:
+    assert build_order("on", "chacon", "A3") == "ON CHACON ID 2"
+    assert build_order("DIM", "CHACON", 12, dim=40) == "DIM CHACON ID 12 %40"
+    assert build_order("ASSOC", "CHACON", 5) == "ASSOC CHACON ID 5"
+    with pytest.raises(ValueError):
+        build_order("DIM", "CHACON", 1, dim=101)
+
+
+def test_parse_hello() -> None:
+    info = parse_hello(
+        "Welcome to Ziblue Dongle RFPLAYER (RFP1000, Firmware V1.12 Mac 0xF6C09FA1)!"
+    )
+    assert info.mac == "0xF6C09FA1"
+    assert info.firmware == "1.12"
+    with pytest.raises(RfplayerNotDetected):
+        parse_hello("bonjour")
+
+
+def test_parse_chacon_frame() -> None:
+    # Exemple de la documentation de l'API, FORMAT JSON.
+    frame = parse_json_frame(
+        '{ "frame" :{"header": {"frameType": "0", "dataFlag": "0", "rfLevel": "-41", '
+        '"floorNoise": "-97", "rfQuality": "10", "protocol": "4", "protocolMeaning": '
+        '"CHACON", "infoType": "1", "frequency": "433920"},"infos": {"subType": "1", '
+        '"id": "146139014", "subTypeMeaning": "ON"}}}'
+    )
+    assert frame is not None
+    assert frame.protocol_name == "CHACON"
+    assert frame.device_id == 146139014
+    assert frame.action == "on"
+    assert frame.rf_level == -41
+
+
+def test_parse_oregon_frame_has_no_action() -> None:
+    frame = parse_json_frame(
+        '{ "frame" :{"header": {"protocol": "5", "protocolMeaning": "OREGON", '
+        '"infoType": "4"},"infos": {"subType": "0", "id_PHY": "0x1A2D"}}}'
+    )
+    assert frame is not None
+    assert frame.action is None
+
+
+def test_parse_bad_json() -> None:
+    assert parse_json_frame("{pas du json") is None
+    assert parse_json_frame('{"autre": 1}') is None

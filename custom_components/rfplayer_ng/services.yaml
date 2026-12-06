@@ -1,0 +1,7 @@
+send_command:
+  fields:
+    command:
+      required: true
+      example: "ON CHACON ID 3"
+      selector:
+        text:

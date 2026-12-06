@@ -1,2 +1,55 @@
-# ha-rfplayer
-Pour ma pomme
+# RFPlayer NG
+
+Intégration Home Assistant pour le **RFPlayer RFP1000** (Ziblue / GCE Electronics), la clé USB radio 433/868 MHz.
+
+Cette première version se concentre sur le **Chacon/DIO** :
+
+- piloter des prises, modules et variateurs Chacon/DIO ;
+- recevoir les appuis des télécommandes et interrupteurs muraux Chacon/DIO ;
+- tout se configure depuis l'interface de Home Assistant, sans YAML.
+
+## Installation
+
+1. Dans Home Assistant : **Paramètres → Marketplace**, menu en haut à droite, **Ajouter depuis un lien**, puis colle `https://github.com/edshot45-ha/ha-rfplayer`.
+2. Installe **RFPlayer NG** et redémarre Home Assistant.
+3. **Paramètres → Appareils et services → Ajouter une intégration → RFPlayer NG**, puis choisis le port série du RFPlayer.
+
+L'intégration vérifie que c'est bien un RFPlayer qui répond (commande `HELLO`) avant de l'ajouter.
+
+## Ajouter des appareils
+
+Sur la carte de l'intégration RFPlayer NG, utilise les boutons **Ajouter un appareil Chacon/DIO** ou **Ajouter une télécommande Chacon/DIO**.
+
+### Prise, module ou variateur piloté
+
+- **Adresse** : de `A1` à `P16` (ou de `0` à `255`). L'adresse radio réellement émise est calculée par le RFPlayer à partir de cette adresse et de son identifiant interne : avec le **même RFPlayer et la même adresse qu'avant** (Jeedom par exemple), tes modules restent appairés.
+- **Type** : prise ou module marche/arrêt, éclairage marche/arrêt, ou éclairage avec variateur.
+- **Nouveau module** : choisis une adresse libre, mets le module en mode appairage (en général : le brancher ou appuyer sur son bouton), puis appuie sur le bouton **Appairer** de l'appareil dans Home Assistant.
+
+Les modules Chacon/DIO ne renvoient pas leur état : Home Assistant affiche le dernier ordre envoyé (état « supposé »), qui est conservé après un redémarrage.
+
+### Télécommande ou interrupteur mural
+
+1. Appuie sur un bouton de la télécommande près du RFPlayer.
+2. Lis son identifiant dans le capteur **Dernière trame reçue** du RFPlayer (par exemple `CHACON 146139014 ON`).
+3. Ajoute la télécommande avec cet identifiant. Elle apparaît comme une entité **événement** (Marche, Arrêt, Tout allumer, Tout éteindre), utilisable dans les automatisations.
+
+## Pour les automatisations
+
+- Chaque trame radio décodée, quel que soit le protocole, déclenche l'événement `rfplayer_ng_frame` avec `protocol`, `id`, `action`, `rf_level` et le détail `infos`.
+- L'action `rfplayer_ng.send_command` envoie une commande brute au RFPlayer (sans le préfixe `ZIA++`), par exemple `ON CHACON ID 3` ou `ALL_OFF CHACON ID 0`.
+
+## Remarques
+
+- Au démarrage, l'intégration active la réception des trames au format JSON (`FORMAT JSON`). Comme le prévoit le RFPlayer, cela coupe sa fonction répéteur tant qu'il est piloté par Home Assistant.
+- En cas de débranchement du RFPlayer, l'intégration retente la connexion automatiquement.
+- Journaux détaillés : active le débogage sur la carte de l'intégration, ou ajoute `custom_components.rfplayer_ng: debug` dans `logger`.
+
+## Développement
+
+```bash
+pip install pytest-homeassistant-custom-component pyserial-asyncio-fast
+python -m pytest
+```
+
+Les tests simulent un RFPlayer sur un faux port série.

@@ -1,0 +1,139 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "RFPlayer",
+        "description": "Choose the serial port of the RFPlayer.",
+        "data": {
+          "port": "Serial port"
+        }
+      },
+      "manual": {
+        "title": "RFPlayer",
+        "description": "Enter the path of the serial port, for example /dev/serial/by-id/usb-FTDI_...",
+        "data": {
+          "port": "Port path"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "No RFPlayer answers on this port."
+    },
+    "abort": {
+      "already_configured": "This RFPlayer is already configured."
+    }
+  },
+  "config_subentries": {
+    "chacon_device": {
+      "initiate_flow": {
+        "user": "Add a Chacon/DIO device"
+      },
+      "entry_type": "Chacon/DIO device",
+      "step": {
+        "user": {
+          "title": "Chacon/DIO device",
+          "description": "Use the same address as before to keep an existing pairing. For a new module, pick a free address then use the Pair button.",
+          "data": {
+            "name": "Name",
+            "address": "Address (A1 to P16, or 0 to 255)",
+            "device_kind": "Device type"
+          }
+        },
+        "reconfigure": {
+          "title": "Chacon/DIO device",
+          "description": "Use the same address as before to keep an existing pairing. For a new module, pick a free address then use the Pair button.",
+          "data": {
+            "name": "Name",
+            "address": "Address (A1 to P16, or 0 to 255)",
+            "device_kind": "Device type"
+          }
+        }
+      },
+      "error": {
+        "invalid_address": "Invalid address: use A1 to P16 or a number from 0 to 255.",
+        "address_in_use": "This address is already used by another device."
+      },
+      "abort": {
+        "reconfigure_successful": "Device updated."
+      }
+    },
+    "chacon_remote": {
+      "initiate_flow": {
+        "user": "Add a Chacon/DIO remote"
+      },
+      "entry_type": "Chacon/DIO remote",
+      "step": {
+        "user": {
+          "title": "Chacon/DIO remote",
+          "description": "Press a button on the remote: its ID shows up in the RFPlayer's Last received frame sensor (e.g. CHACON 146139014 ON).",
+          "data": {
+            "name": "Name",
+            "remote_id": "Received ID"
+          }
+        },
+        "reconfigure": {
+          "title": "Chacon/DIO remote",
+          "description": "Press a button on the remote: its ID shows up in the RFPlayer's Last received frame sensor (e.g. CHACON 146139014 ON).",
+          "data": {
+            "name": "Name",
+            "remote_id": "Received ID"
+          }
+        }
+      },
+      "error": {
+        "invalid_remote_id": "Invalid ID: enter the number shown in Last received frame."
+      },
+      "abort": {
+        "reconfigure_successful": "Remote updated."
+      }
+    }
+  },
+  "selector": {
+    "device_kind": {
+      "options": {
+        "switch": "Plug or on/off module",
+        "light": "On/off light",
+        "dimmer": "Dimmable light"
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "pair": {
+        "name": "Pair"
+      }
+    },
+    "event": {
+      "remote": {
+        "name": "Press",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "on": "On",
+              "off": "Off",
+              "all_on": "All on",
+              "all_off": "All off"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "last_frame": {
+        "name": "Last received frame"
+      }
+    }
+  },
+  "services": {
+    "send_command": {
+      "name": "Send a command",
+      "description": "Sends a raw command to the RFPlayer (without the ZIA++ prefix), e.g. ON CHACON ID 3.",
+      "fields": {
+        "command": {
+          "name": "Command",
+          "description": "RFPlayer API command."
+        }
+      }
+    }
+  }
+}

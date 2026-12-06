@@ -1,0 +1,17 @@
+{
+  "domain": "rfplayer_ng",
+  "name": "RFPlayer NG",
+  "codeowners": [
+    "@edshot45-ha"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/edshot45-ha/ha-rfplayer",
+  "integration_type": "hub",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/edshot45-ha/ha-rfplayer/issues",
+  "requirements": [
+    "pyserial>=3.5",
+    "pyserial-asyncio-fast>=0.16"
+  ],
+  "version": "0.1.0"
+}

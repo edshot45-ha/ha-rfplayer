@@ -1,0 +1,139 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "RFPlayer",
+        "description": "Choisis le port série sur lequel le RFPlayer est branché.",
+        "data": {
+          "port": "Port série"
+        }
+      },
+      "manual": {
+        "title": "RFPlayer",
+        "description": "Saisis le chemin du port série, par exemple /dev/serial/by-id/usb-FTDI_…",
+        "data": {
+          "port": "Chemin du port"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Aucun RFPlayer ne répond sur ce port."
+    },
+    "abort": {
+      "already_configured": "Ce RFPlayer est déjà configuré."
+    }
+  },
+  "config_subentries": {
+    "chacon_device": {
+      "initiate_flow": {
+        "user": "Ajouter un appareil Chacon/DIO"
+      },
+      "entry_type": "Appareil Chacon/DIO",
+      "step": {
+        "user": {
+          "title": "Appareil Chacon/DIO",
+          "description": "Utilise la même adresse que dans Jeedom pour garder l'appairage existant. Pour un nouveau module, choisis une adresse libre puis utilise le bouton « Appairer ».",
+          "data": {
+            "name": "Nom",
+            "address": "Adresse (A1 à P16, ou 0 à 255)",
+            "device_kind": "Type d'appareil"
+          }
+        },
+        "reconfigure": {
+          "title": "Appareil Chacon/DIO",
+          "description": "Utilise la même adresse que dans Jeedom pour garder l'appairage existant. Pour un nouveau module, choisis une adresse libre puis utilise le bouton « Appairer ».",
+          "data": {
+            "name": "Nom",
+            "address": "Adresse (A1 à P16, ou 0 à 255)",
+            "device_kind": "Type d'appareil"
+          }
+        }
+      },
+      "error": {
+        "invalid_address": "Adresse invalide : utilise A1 à P16 ou un nombre de 0 à 255.",
+        "address_in_use": "Cette adresse est déjà utilisée par un autre appareil."
+      },
+      "abort": {
+        "reconfigure_successful": "Appareil modifié."
+      }
+    },
+    "chacon_remote": {
+      "initiate_flow": {
+        "user": "Ajouter une télécommande Chacon/DIO"
+      },
+      "entry_type": "Télécommande Chacon/DIO",
+      "step": {
+        "user": {
+          "title": "Télécommande Chacon/DIO",
+          "description": "Appuie sur un bouton de la télécommande : son identifiant s'affiche dans le capteur « Dernière trame reçue » du RFPlayer (par exemple CHACON 146139014 ON).",
+          "data": {
+            "name": "Nom",
+            "remote_id": "Identifiant reçu"
+          }
+        },
+        "reconfigure": {
+          "title": "Télécommande Chacon/DIO",
+          "description": "Appuie sur un bouton de la télécommande : son identifiant s'affiche dans le capteur « Dernière trame reçue » du RFPlayer (par exemple CHACON 146139014 ON).",
+          "data": {
+            "name": "Nom",
+            "remote_id": "Identifiant reçu"
+          }
+        }
+      },
+      "error": {
+        "invalid_remote_id": "Identifiant invalide : saisis le nombre affiché dans « Dernière trame reçue »."
+      },
+      "abort": {
+        "reconfigure_successful": "Télécommande modifiée."
+      }
+    }
+  },
+  "selector": {
+    "device_kind": {
+      "options": {
+        "switch": "Prise ou module marche/arrêt",
+        "light": "Éclairage marche/arrêt",
+        "dimmer": "Éclairage avec variateur"
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "pair": {
+        "name": "Appairer"
+      }
+    },
+    "event": {
+      "remote": {
+        "name": "Appui",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "on": "Marche",
+              "off": "Arrêt",
+              "all_on": "Tout allumer",
+              "all_off": "Tout éteindre"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "last_frame": {
+        "name": "Dernière trame reçue"
+      }
+    }
+  },
+  "services": {
+    "send_command": {
+      "name": "Envoyer une commande",
+      "description": "Envoie une commande brute au RFPlayer (sans le préfixe ZIA++), par exemple ON CHACON ID 3.",
+      "fields": {
+        "command": {
+          "name": "Commande",
+          "description": "Commande de l'API RFPlayer."
+        }
+      }
+    }
+  }
+}
