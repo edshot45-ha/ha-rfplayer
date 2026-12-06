@@ -94,7 +94,7 @@ async def test_add_device_address_checks(hass: HomeAssistant) -> None:
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     sub = next(iter(entry.subentries.values()))
-    assert sub.data == {"protocol": "chacon", "address": 7, "device_kind": "switch"}
+    assert sub.data == {"protocol": "CHACON", "address": 7, "device_kind": "switch"}
 
     # Même adresse en Chacon : refusée ; en Edisio : acceptée.
     result = await _add(
