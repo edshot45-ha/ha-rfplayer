@@ -136,6 +136,35 @@ class RfplayerFrame:
     infos: dict[str, Any] = field(default_factory=dict)
 
     @property
+    def measures(self) -> dict[str, float]:
+        """Mesures des sondes (Oregon, OWL…) : {"temperature": 21.3, "hygrometry": 55}."""
+        result: dict[str, float] = {}
+        raw = self.infos.get("measures")
+        if isinstance(raw, dict):
+            raw = [raw]
+        if not isinstance(raw, list):
+            return result
+        for item in raw:
+            if not isinstance(item, dict):
+                continue
+            try:
+                result[str(item.get("type", "")).lower()] = float(item.get("value"))
+            except (TypeError, ValueError):
+                continue
+        return result
+
+    @property
+    def adr_channel(self) -> int | None:
+        """Identifiant des sondes Oregon : adresse (octet haut) et canal (octet bas)."""
+        return _as_int(self.infos.get("adr_channel"))
+
+    @property
+    def low_battery(self) -> bool | None:
+        """Pile faible, si la trame le précise."""
+        value = _as_int(self.infos.get("lowBatt"))
+        return None if value is None else bool(value)
+
+    @property
     def action(self) -> str | None:
         """Action lisible pour les trames de type marche/arrêt."""
         if self.info_type in (0, 1) and self.sub_type is not None:

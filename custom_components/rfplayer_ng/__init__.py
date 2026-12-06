@@ -28,6 +28,7 @@ from .protocol import RfplayerClient, RfplayerError, RfplayerFrame
 _LOGGER = logging.getLogger(__name__)
 
 PLATFORMS = [
+    Platform.BINARY_SENSOR,
     Platform.BUTTON,
     Platform.EVENT,
     Platform.LIGHT,
@@ -98,8 +99,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: RfplayerConfigEntry) -> 
             EVENT_FRAME_RECEIVED,
             {
                 "protocol": frame.protocol_name,
-                "id": frame.device_id,
+                "id": frame.device_id
+                if frame.device_id is not None
+                else frame.adr_channel,
                 "action": frame.action,
+                "measures": frame.measures,
                 "info_type": frame.info_type,
                 "sub_type": frame.sub_type,
                 "rf_level": frame.rf_level,

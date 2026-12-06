@@ -26,24 +26,26 @@
   "config_subentries": {
     "chacon_device": {
       "initiate_flow": {
-        "user": "Add a Chacon/DIO device"
+        "user": "Add a controlled device (Chacon/DIO, Edisio)"
       },
-      "entry_type": "Chacon/DIO device",
+      "entry_type": "Controlled device",
       "step": {
         "user": {
-          "title": "Chacon/DIO device",
-          "description": "Use the same address as before to keep an existing pairing. For a new module, pick a free address then use the Pair button.",
+          "title": "Controlled device",
+          "description": "Reuse the previous address to keep an existing pairing. For a new module, pick a free address then use the Pair button.",
           "data": {
             "name": "Name",
+            "protocol": "Protocol",
             "address": "Address (A1 to P16, or 0 to 255)",
             "device_kind": "Device type"
           }
         },
         "reconfigure": {
-          "title": "Chacon/DIO device",
-          "description": "Use the same address as before to keep an existing pairing. For a new module, pick a free address then use the Pair button.",
+          "title": "Controlled device",
+          "description": "Reuse the previous address to keep an existing pairing. For a new module, pick a free address then use the Pair button.",
           "data": {
             "name": "Name",
+            "protocol": "Protocol",
             "address": "Address (A1 to P16, or 0 to 255)",
             "device_kind": "Device type"
           }
@@ -51,7 +53,8 @@
       },
       "error": {
         "invalid_address": "Invalid address: use A1 to P16 or a number from 0 to 255.",
-        "address_in_use": "This address is already used by another device."
+        "address_in_use": "This address is already used by another device.",
+        "dimmer_not_supported": "Dimming is only available with Chacon/DIO."
       },
       "abort": {
         "reconfigure_successful": "Device updated."
@@ -86,6 +89,68 @@
       "abort": {
         "reconfigure_successful": "Remote updated."
       }
+    },
+    "chacon_sensor": {
+      "initiate_flow": {
+        "user": "Add a Chacon/DIO detector"
+      },
+      "entry_type": "Chacon/DIO detector",
+      "step": {
+        "user": {
+          "title": "Chacon/DIO detector",
+          "description": "Trigger the detector (open the door): its ID shows up in the RFPlayer's Last received frame sensor. Hexadecimal IDs need the 0x prefix.",
+          "data": {
+            "name": "Name",
+            "sensor_id": "Received ID",
+            "sensor_class": "Detector type"
+          }
+        },
+        "reconfigure": {
+          "title": "Chacon/DIO detector",
+          "description": "Trigger the detector (open the door): its ID shows up in the RFPlayer's Last received frame sensor. Hexadecimal IDs need the 0x prefix.",
+          "data": {
+            "name": "Name",
+            "sensor_id": "Received ID",
+            "sensor_class": "Detector type"
+          }
+        }
+      },
+      "error": {
+        "invalid_remote_id": "Invalid ID: enter a number, or hexadecimal with 0x."
+      },
+      "abort": {
+        "reconfigure_successful": "Detector updated."
+      }
+    },
+    "oregon_sensor": {
+      "initiate_flow": {
+        "user": "Add an Oregon probe"
+      },
+      "entry_type": "Oregon probe",
+      "step": {
+        "user": {
+          "title": "Oregon probe",
+          "description": "Wait for the probe to transmit (about every 40 s): its ID shows up in Last received frame (e.g. OREGON 19713 +21.4°C). It changes after a battery replacement: just edit the probe here.",
+          "data": {
+            "name": "Name",
+            "oregon_id": "Probe ID"
+          }
+        },
+        "reconfigure": {
+          "title": "Oregon probe",
+          "description": "Wait for the probe to transmit (about every 40 s): its ID shows up in Last received frame (e.g. OREGON 19713 +21.4°C). It changes after a battery replacement: just edit the probe here.",
+          "data": {
+            "name": "Name",
+            "oregon_id": "Probe ID"
+          }
+        }
+      },
+      "error": {
+        "invalid_oregon_id": "Invalid ID: enter the number shown in Last received frame (0 to 65535)."
+      },
+      "abort": {
+        "reconfigure_successful": "Probe updated."
+      }
     }
   },
   "selector": {
@@ -94,6 +159,21 @@
         "switch": "Plug or on/off module",
         "light": "On/off light",
         "dimmer": "Dimmable light"
+      }
+    },
+    "protocol": {
+      "options": {
+        "CHACON": "Chacon/DIO (433 MHz)",
+        "EDISIO": "Edisio (868 MHz)"
+      }
+    },
+    "sensor_class": {
+      "options": {
+        "door": "Door",
+        "window": "Window",
+        "garage_door": "Garage door",
+        "opening": "Opening (other)",
+        "motion": "Motion"
       }
     }
   },

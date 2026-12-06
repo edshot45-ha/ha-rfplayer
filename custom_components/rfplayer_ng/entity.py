@@ -7,8 +7,26 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 
 from . import RfplayerConfigEntry
-from .const import CONF_ADDRESS, DOMAIN
+from typing import Any
+
+from .const import CONF_ADDRESS, CONF_OREGON_ID, CONF_PROTOCOL, DOMAIN, PROTOCOL_EDISIO
 from .protocol import format_address
+
+
+def manufacturer_for(subentry: ConfigSubentry) -> str:
+    """Fabricant affiché selon le protocole de l'appareil."""
+    if subentry.data.get(CONF_PROTOCOL) == PROTOCOL_EDISIO:
+        return "Chacon (Edisio)"
+    return "Chacon / DIO"
+
+
+def oregon_device_kwargs(subentry: ConfigSubentry) -> dict[str, Any]:
+    """Fabricant et modèle affichés pour une sonde Oregon."""
+    oregon_id: int = subentry.data[CONF_OREGON_ID]
+    return {
+        "manufacturer": "Oregon Scientific",
+        "model": f"Canal {oregon_id & 0xFF}, adresse {oregon_id >> 8}",
+    }
 
 
 class RfplayerSubentryEntity(Entity):

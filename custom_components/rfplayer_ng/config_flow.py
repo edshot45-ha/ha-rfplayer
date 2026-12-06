@@ -28,13 +28,23 @@ from homeassistant.helpers.selector import (
 from .const import (
     CONF_ADDRESS,
     CONF_DEVICE_KIND,
+    CONF_OREGON_ID,
     CONF_PORT,
+    CONF_PROTOCOL,
     CONF_REMOTE_ID,
+    CONF_SENSOR_CLASS,
+    CONF_SENSOR_ID,
     DEVICE_KINDS,
+    DEVICE_PROTOCOLS,
     DOMAIN,
+    KIND_DIMMER,
     KIND_SWITCH,
+    PROTOCOL_CHACON,
+    SENSOR_CLASSES,
     SUBENTRY_CHACON_DEVICE,
     SUBENTRY_CHACON_REMOTE,
+    SUBENTRY_CHACON_SENSOR,
+    SUBENTRY_OREGON_SENSOR,
 )
 from .protocol import RfplayerClient, RfplayerError, format_address, parse_address
 
@@ -96,6 +106,8 @@ class RfplayerConfigFlow(ConfigFlow, domain=DOMAIN):
         return {
             SUBENTRY_CHACON_DEVICE: ChaconDeviceSubentryFlow,
             SUBENTRY_CHACON_REMOTE: ChaconRemoteSubentryFlow,
+            SUBENTRY_CHACON_SENSOR: ChaconSensorSubentryFlow,
+            SUBENTRY_OREGON_SENSOR: OregonSensorSubentryFlow,
         }
 
     async def async_step_user(
@@ -163,52 +175,51 @@ class RfplayerConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
 
-def _used_addresses(entry: ConfigEntry, exclude: str | None = None) -> set[int]:
+def _used_addresses(
+    entry: ConfigEntry, protocol: str, exclude: str | None = None
+) -> set[int]:
     return {
         sub.data[CONF_ADDRESS]
         for sub_id, sub in entry.subentries.items()
-        if sub.subentry_type == SUBENTRY_CHACON_DEVICE and sub_id != exclude
+        if sub.subentry_type == SUBENTRY_CHACON_DEVICE
+        and sub.data.get(CONF_PROTOCOL, PROTOCOL_CHACON) == protocol
+        and sub_id != exclude
     }
 
 
-class ChaconDeviceSubentryFlow(ConfigSubentryFlow):
-    """Ajout d'une prise, d'un module ou d'un variateur Chacon/DIO piloté."""
+def _parse_number(value: Any, maximum: int = 0xFFFFFFFF) -> int | None:
+    """Lit un nombre décimal ou hexadécimal (préfixe 0x)."""
+    try:
+        number = int(str(value).strip(), 0)
+    except ValueError:
+        return None
+    return number if 0 <= number <= maximum else None
+
+
+def _select(options: list[str], key: str) -> SelectSelector:
+    return SelectSelector(
+        SelectSelectorConfig(
+            options=options, mode=SelectSelectorMode.LIST, translation_key=key
+        )
+    )
+
+
+class _SimpleSubentryFlow(ConfigSubentryFlow):
+    """Base : un même formulaire pour l'ajout et la modification."""
 
     def _schema(self, defaults: dict[str, Any]) -> vol.Schema:
-        return vol.Schema(
-            {
-                vol.Required(CONF_NAME, default=defaults.get(CONF_NAME, "")): TextSelector(),
-                vol.Required(
-                    CONF_ADDRESS, default=defaults.get(CONF_ADDRESS, "")
-                ): TextSelector(),
-                vol.Required(
-                    CONF_DEVICE_KIND, default=defaults.get(CONF_DEVICE_KIND, KIND_SWITCH)
-                ): SelectSelector(
-                    SelectSelectorConfig(
-                        options=DEVICE_KINDS,
-                        mode=SelectSelectorMode.LIST,
-                        translation_key=CONF_DEVICE_KIND,
-                    )
-                ),
-            }
-        )
+        raise NotImplementedError
 
     def _validate(
-        self, user_input: dict[str, Any], exclude: str | None = None
+        self, user_input: dict[str, Any], exclude: str | None
     ) -> tuple[dict[str, Any] | None, dict[str, str]]:
-        errors: dict[str, str] = {}
-        try:
-            address = parse_address(user_input[CONF_ADDRESS])
-        except ValueError:
-            errors[CONF_ADDRESS] = "invalid_address"
-            return None, errors
-        if address in _used_addresses(self._get_entry(), exclude):
-            errors[CONF_ADDRESS] = "address_in_use"
-            return None, errors
-        return {
-            CONF_ADDRESS: address,
-            CONF_DEVICE_KIND: user_input[CONF_DEVICE_KIND],
-        }, errors
+        raise NotImplementedError
+
+    def _default_title(self, data: dict[str, Any]) -> str:
+        raise NotImplementedError
+
+    def _defaults_from(self, title: str, data: dict[str, Any]) -> dict[str, Any]:
+        return {CONF_NAME: title, **data}
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -216,27 +227,24 @@ class ChaconDeviceSubentryFlow(ConfigSubentryFlow):
         """Formulaire d'ajout."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            data, errors = self._validate(user_input)
+            data, errors = self._validate(user_input, None)
             if data is not None:
                 return self.async_create_entry(
-                    title=user_input[CONF_NAME].strip()
-                    or f"Chacon {format_address(data[CONF_ADDRESS])}",
+                    title=user_input[CONF_NAME].strip() or self._default_title(data),
                     data=data,
                 )
         return self.async_show_form(
-            step_id="user",
-            data_schema=self._schema(user_input or {}),
-            errors=errors,
+            step_id="user", data_schema=self._schema(user_input or {}), errors=errors
         )
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
-        """Modification d'un appareil existant."""
+        """Formulaire de modification."""
         subentry = self._get_reconfigure_subentry()
         errors: dict[str, str] = {}
         if user_input is not None:
-            data, errors = self._validate(user_input, exclude=subentry.subentry_id)
+            data, errors = self._validate(user_input, subentry.subentry_id)
             if data is not None:
                 return self.async_update_and_abort(
                     self._get_entry(),
@@ -244,18 +252,63 @@ class ChaconDeviceSubentryFlow(ConfigSubentryFlow):
                     title=user_input[CONF_NAME].strip() or subentry.title,
                     data=data,
                 )
-        defaults = user_input or {
-            CONF_NAME: subentry.title,
-            CONF_ADDRESS: format_address(subentry.data[CONF_ADDRESS]),
-            CONF_DEVICE_KIND: subentry.data[CONF_DEVICE_KIND],
-        }
+        defaults = user_input or self._defaults_from(subentry.title, dict(subentry.data))
         return self.async_show_form(
             step_id="reconfigure", data_schema=self._schema(defaults), errors=errors
         )
 
 
-class ChaconRemoteSubentryFlow(ConfigSubentryFlow):
-    """Ajout d'une télécommande ou d'un interrupteur mural Chacon/DIO reçu."""
+class ChaconDeviceSubentryFlow(_SimpleSubentryFlow):
+    """Appareil piloté : prise, module ou éclairage Chacon/DIO ou Edisio."""
+
+    def _schema(self, defaults: dict[str, Any]) -> vol.Schema:
+        return vol.Schema(
+            {
+                vol.Required(CONF_NAME, default=defaults.get(CONF_NAME, "")): TextSelector(),
+                vol.Required(
+                    CONF_PROTOCOL, default=defaults.get(CONF_PROTOCOL, PROTOCOL_CHACON)
+                ): _select(DEVICE_PROTOCOLS, CONF_PROTOCOL),
+                vol.Required(
+                    CONF_ADDRESS, default=str(defaults.get(CONF_ADDRESS, ""))
+                ): TextSelector(),
+                vol.Required(
+                    CONF_DEVICE_KIND, default=defaults.get(CONF_DEVICE_KIND, KIND_SWITCH)
+                ): _select(DEVICE_KINDS, CONF_DEVICE_KIND),
+            }
+        )
+
+    def _defaults_from(self, title: str, data: dict[str, Any]) -> dict[str, Any]:
+        return {
+            CONF_NAME: title,
+            CONF_PROTOCOL: data.get(CONF_PROTOCOL, PROTOCOL_CHACON),
+            CONF_ADDRESS: format_address(data[CONF_ADDRESS]),
+            CONF_DEVICE_KIND: data[CONF_DEVICE_KIND],
+        }
+
+    def _validate(
+        self, user_input: dict[str, Any], exclude: str | None
+    ) -> tuple[dict[str, Any] | None, dict[str, str]]:
+        protocol = user_input.get(CONF_PROTOCOL, PROTOCOL_CHACON)
+        try:
+            address = parse_address(user_input[CONF_ADDRESS])
+        except ValueError:
+            return None, {CONF_ADDRESS: "invalid_address"}
+        if address in _used_addresses(self._get_entry(), protocol, exclude):
+            return None, {CONF_ADDRESS: "address_in_use"}
+        if protocol != PROTOCOL_CHACON and user_input[CONF_DEVICE_KIND] == KIND_DIMMER:
+            return None, {CONF_DEVICE_KIND: "dimmer_not_supported"}
+        return {
+            CONF_PROTOCOL: protocol,
+            CONF_ADDRESS: address,
+            CONF_DEVICE_KIND: user_input[CONF_DEVICE_KIND],
+        }, {}
+
+    def _default_title(self, data: dict[str, Any]) -> str:
+        return f"{data[CONF_PROTOCOL].capitalize()} {format_address(data[CONF_ADDRESS])}"
+
+
+class ChaconRemoteSubentryFlow(_SimpleSubentryFlow):
+    """Télécommande ou interrupteur mural Chacon/DIO."""
 
     def _schema(self, defaults: dict[str, Any]) -> vol.Schema:
         return vol.Schema(
@@ -267,53 +320,70 @@ class ChaconRemoteSubentryFlow(ConfigSubentryFlow):
             }
         )
 
-    @staticmethod
-    def _parse(value: str) -> int | None:
-        try:
-            number = int(value.strip(), 0)
-        except ValueError:
-            return None
-        return number if 0 <= number <= 0xFFFFFFFF else None
+    def _validate(
+        self, user_input: dict[str, Any], exclude: str | None
+    ) -> tuple[dict[str, Any] | None, dict[str, str]]:
+        remote_id = _parse_number(user_input[CONF_REMOTE_ID])
+        if remote_id is None:
+            return None, {CONF_REMOTE_ID: "invalid_remote_id"}
+        return {CONF_REMOTE_ID: remote_id}, {}
 
-    async def async_step_user(
-        self, user_input: dict[str, Any] | None = None
-    ) -> SubentryFlowResult:
-        """Formulaire d'ajout."""
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            remote_id = self._parse(user_input[CONF_REMOTE_ID])
-            if remote_id is None:
-                errors[CONF_REMOTE_ID] = "invalid_remote_id"
-            else:
-                return self.async_create_entry(
-                    title=user_input[CONF_NAME].strip() or f"Télécommande {remote_id}",
-                    data={CONF_REMOTE_ID: remote_id},
-                )
-        return self.async_show_form(
-            step_id="user", data_schema=self._schema(user_input or {}), errors=errors
+    def _default_title(self, data: dict[str, Any]) -> str:
+        return f"Télécommande {data[CONF_REMOTE_ID]}"
+
+
+class ChaconSensorSubentryFlow(_SimpleSubentryFlow):
+    """Détecteur Chacon/DIO : ouverture de porte, fenêtre, mouvement."""
+
+    def _schema(self, defaults: dict[str, Any]) -> vol.Schema:
+        return vol.Schema(
+            {
+                vol.Required(CONF_NAME, default=defaults.get(CONF_NAME, "")): TextSelector(),
+                vol.Required(
+                    CONF_SENSOR_ID, default=str(defaults.get(CONF_SENSOR_ID, ""))
+                ): TextSelector(),
+                vol.Required(
+                    CONF_SENSOR_CLASS, default=defaults.get(CONF_SENSOR_CLASS, "door")
+                ): _select(SENSOR_CLASSES, CONF_SENSOR_CLASS),
+            }
         )
 
-    async def async_step_reconfigure(
-        self, user_input: dict[str, Any] | None = None
-    ) -> SubentryFlowResult:
-        """Modification d'une télécommande existante."""
-        subentry = self._get_reconfigure_subentry()
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            remote_id = self._parse(user_input[CONF_REMOTE_ID])
-            if remote_id is None:
-                errors[CONF_REMOTE_ID] = "invalid_remote_id"
-            else:
-                return self.async_update_and_abort(
-                    self._get_entry(),
-                    subentry,
-                    title=user_input[CONF_NAME].strip() or subentry.title,
-                    data={CONF_REMOTE_ID: remote_id},
-                )
-        defaults = user_input or {
-            CONF_NAME: subentry.title,
-            CONF_REMOTE_ID: subentry.data[CONF_REMOTE_ID],
-        }
-        return self.async_show_form(
-            step_id="reconfigure", data_schema=self._schema(defaults), errors=errors
+    def _validate(
+        self, user_input: dict[str, Any], exclude: str | None
+    ) -> tuple[dict[str, Any] | None, dict[str, str]]:
+        sensor_id = _parse_number(user_input[CONF_SENSOR_ID])
+        if sensor_id is None:
+            return None, {CONF_SENSOR_ID: "invalid_remote_id"}
+        return {
+            CONF_SENSOR_ID: sensor_id,
+            CONF_SENSOR_CLASS: user_input[CONF_SENSOR_CLASS],
+        }, {}
+
+    def _default_title(self, data: dict[str, Any]) -> str:
+        return f"Détecteur {data[CONF_SENSOR_ID]}"
+
+
+class OregonSensorSubentryFlow(_SimpleSubentryFlow):
+    """Sonde Oregon Scientific (température, humidité…)."""
+
+    def _schema(self, defaults: dict[str, Any]) -> vol.Schema:
+        return vol.Schema(
+            {
+                vol.Required(CONF_NAME, default=defaults.get(CONF_NAME, "")): TextSelector(),
+                vol.Required(
+                    CONF_OREGON_ID, default=str(defaults.get(CONF_OREGON_ID, ""))
+                ): TextSelector(),
+            }
         )
+
+    def _validate(
+        self, user_input: dict[str, Any], exclude: str | None
+    ) -> tuple[dict[str, Any] | None, dict[str, str]]:
+        oregon_id = _parse_number(user_input[CONF_OREGON_ID], 0xFFFF)
+        if oregon_id is None:
+            return None, {CONF_OREGON_ID: "invalid_oregon_id"}
+        return {CONF_OREGON_ID: oregon_id}, {}
+
+    def _default_title(self, data: dict[str, Any]) -> str:
+        oregon_id = data[CONF_OREGON_ID]
+        return f"Sonde Oregon canal {oregon_id & 0xFF}"

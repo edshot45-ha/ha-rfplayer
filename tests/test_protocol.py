@@ -76,3 +76,15 @@ def test_parse_oregon_frame_has_no_action() -> None:
 def test_parse_bad_json() -> None:
     assert parse_json_frame("{pas du json") is None
     assert parse_json_frame('{"autre": 1}') is None
+
+
+def test_parse_oregon_measures() -> None:
+    frame = parse_json_frame(
+        '{ "frame" :{"header": {"protocol": "5", "protocolMeaning": "OREGON", "infoType": "4"},'
+        '"infos": {"subType": "0", "adr_channel": "19713", "lowBatt": "0", "measures" : '
+        '[{"type" : "temperature", "value" : "-3.5", "unit" : "Celsius"}, '
+        '{"type" : "hygrometry", "value" : "81", "unit" : "%"}]}}}'
+    )
+    assert frame.adr_channel == 19713
+    assert frame.measures == {"temperature": -3.5, "hygrometry": 81.0}
+    assert frame.low_battery is False

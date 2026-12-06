@@ -18,9 +18,10 @@ from .const import (
     KIND_DIMMER,
     KIND_LIGHT,
     PROTOCOL_CHACON,
+    CONF_PROTOCOL,
     SUBENTRY_CHACON_DEVICE,
 )
-from .entity import RfplayerSubentryEntity
+from .entity import RfplayerSubentryEntity, manufacturer_for as _maker
 from .protocol import RfplayerError
 
 
@@ -53,8 +54,9 @@ class ChaconLight(RfplayerSubentryEntity, LightEntity, RestoreEntity):
     _attr_name = None
 
     def __init__(self, entry: RfplayerConfigEntry, subentry, dimmable: bool) -> None:
-        super().__init__(entry, subentry, "light")
+        super().__init__(entry, subentry, "light", manufacturer=_maker(subentry))
         self._address: int = subentry.data[CONF_ADDRESS]
+        self._protocol: str = subentry.data.get(CONF_PROTOCOL, PROTOCOL_CHACON)
         self._dimmable = dimmable
         mode = ColorMode.BRIGHTNESS if dimmable else ColorMode.ONOFF
         self._attr_color_mode = mode
@@ -72,7 +74,7 @@ class ChaconLight(RfplayerSubentryEntity, LightEntity, RestoreEntity):
 
     async def _send(self, action: str, **kwargs: Any) -> None:
         try:
-            await self._client.send_order(action, PROTOCOL_CHACON, self._address, **kwargs)
+            await self._client.send_order(action, self._protocol, self._address, **kwargs)
         except RfplayerError as err:
             raise HomeAssistantError(f"Envoi impossible : {err}") from err
 

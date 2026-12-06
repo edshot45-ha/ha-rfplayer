@@ -2,10 +2,11 @@
 
 Intégration Home Assistant pour le **RFPlayer RFP1000** (Ziblue / GCE Electronics), la clé USB radio 433/868 MHz.
 
-Cette première version se concentre sur le **Chacon/DIO** :
+Ce qui est géré :
 
-- piloter des prises, modules et variateurs Chacon/DIO ;
-- recevoir les appuis des télécommandes et interrupteurs muraux Chacon/DIO ;
+- **Chacon/DIO (433 MHz)** : prises, modules et variateurs pilotés ; télécommandes et interrupteurs muraux ; détecteurs d'ouverture ou de mouvement ;
+- **Edisio (868 MHz)** : modules et éclairages pilotés ;
+- **Oregon Scientific** : sondes de température et d'humidité, avec l'alerte de pile faible ;
 - tout se configure depuis l'interface de Home Assistant, sans YAML.
 
 ## Installation
@@ -18,21 +19,32 @@ L'intégration vérifie que c'est bien un RFPlayer qui répond (commande `HELLO`
 
 ## Ajouter des appareils
 
-Sur la carte de l'intégration RFPlayer NG, utilise les boutons **Ajouter un appareil Chacon/DIO** ou **Ajouter une télécommande Chacon/DIO**.
+Sur la carte de l'intégration RFPlayer NG, utilise le bouton d'ajout qui correspond : appareil piloté, télécommande, détecteur ou sonde Oregon.
 
-### Prise, module ou variateur piloté
+Le capteur **Dernière trame reçue** du RFPlayer affiche tout ce qu'il capte (par exemple `CHACON 1544005257 ON` ou `OREGON 19713 +21.4°C`) : c'est là qu'on lit l'identifiant d'une télécommande, d'un détecteur ou d'une sonde.
 
+### Appareil piloté (Chacon/DIO ou Edisio)
+
+- **Protocole** : Chacon/DIO ou Edisio.
 - **Adresse** : de `A1` à `P16` (ou de `0` à `255`). L'adresse radio réellement émise est calculée par le RFPlayer à partir de cette adresse et de son identifiant interne : avec le **même RFPlayer et la même adresse qu'avant** (Jeedom par exemple), tes modules restent appairés.
-- **Type** : prise ou module marche/arrêt, éclairage marche/arrêt, ou éclairage avec variateur.
+- **Type** : prise ou module marche/arrêt, éclairage marche/arrêt, ou éclairage avec variateur (Chacon/DIO uniquement).
 - **Nouveau module** : choisis une adresse libre, mets le module en mode appairage (en général : le brancher ou appuyer sur son bouton), puis appuie sur le bouton **Appairer** de l'appareil dans Home Assistant.
 
-Les modules Chacon/DIO ne renvoient pas leur état : Home Assistant affiche le dernier ordre envoyé (état « supposé »), qui est conservé après un redémarrage.
+Les modules pilotés ne renvoient pas leur état : Home Assistant affiche le dernier ordre envoyé (état « supposé »), qui est conservé après un redémarrage.
 
 ### Télécommande ou interrupteur mural
 
 1. Appuie sur un bouton de la télécommande près du RFPlayer.
 2. Lis son identifiant dans le capteur **Dernière trame reçue** du RFPlayer (par exemple `CHACON 146139014 ON`).
 3. Ajoute la télécommande avec cet identifiant. Elle apparaît comme une entité **événement** (Marche, Arrêt, Tout allumer, Tout éteindre), utilisable dans les automatisations.
+
+### Détecteur Chacon/DIO
+
+Choisis le type (porte, fenêtre, porte de garage, mouvement…) et saisis l'identifiant reçu. Un identifiant noté en hexadécimal (comme dans Jeedom) se saisit avec le préfixe `0x`, par exemple `0x5c07a689`. Le détecteur passe à « ouvert » sur la trame ON et à « fermé » sur la trame OFF.
+
+### Sonde Oregon
+
+Saisis l'identifiant affiché dans **Dernière trame reçue** (par exemple `19713`). Il regroupe l'adresse et le canal de la sonde ; l'adresse change quand on remplace les piles : il suffit alors de modifier la sonde avec le nouvel identifiant. La sonde fournit la température, l'humidité, la pile faible et le niveau du signal (désactivé par défaut).
 
 ## Pour les automatisations
 

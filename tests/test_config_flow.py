@@ -57,3 +57,67 @@ async def test_port_cannot_open(hass: HomeAssistant, fake_serial) -> None:
         )
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "cannot_connect"}
+
+
+async def _loaded_entry(hass: HomeAssistant):
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    entry = MockConfigEntry(domain=DOMAIN, data={"port": PORT}, unique_id="0xF6C09FA1")
+    entry.add_to_hass(hass)
+    return entry
+
+
+async def _add(hass: HomeAssistant, entry, kind: str, data: dict):
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, kind), context={"source": "user"}
+    )
+    assert result["type"] is FlowResultType.FORM
+    return await hass.config_entries.subentries.async_configure(result["flow_id"], data)
+
+
+async def test_add_detector_with_hex_id(hass: HomeAssistant) -> None:
+    entry = await _loaded_entry(hass)
+    result = await _add(
+        hass, entry, "chacon_sensor",
+        {"name": "Porte garage", "sensor_id": "0x5bd5b589", "sensor_class": "garage_door"},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    sub = next(iter(entry.subentries.values()))
+    assert sub.data == {"sensor_id": 1540732297, "sensor_class": "garage_door"}
+
+
+async def test_add_device_address_checks(hass: HomeAssistant) -> None:
+    entry = await _loaded_entry(hass)
+    result = await _add(
+        hass, entry, "chacon_device",
+        {"name": "Ventilation", "protocol": "CHACON", "address": "A8", "device_kind": "switch"},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    sub = next(iter(entry.subentries.values()))
+    assert sub.data == {"protocol": "CHACON", "address": 7, "device_kind": "switch"}
+
+    # Même adresse en Chacon : refusée ; en Edisio : acceptée.
+    result = await _add(
+        hass, entry, "chacon_device",
+        {"name": "Doublon", "protocol": "CHACON", "address": "7", "device_kind": "switch"},
+    )
+    assert result["errors"] == {"address": "address_in_use"}
+    result = await _add(
+        hass, entry, "chacon_device",
+        {"name": "Edisio", "protocol": "EDISIO", "address": "7", "device_kind": "dimmer"},
+    )
+    assert result["errors"] == {"device_kind": "dimmer_not_supported"}
+    result = await _add(
+        hass, entry, "chacon_device",
+        {"name": "Edisio", "protocol": "EDISIO", "address": "7", "device_kind": "light"},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+async def test_add_oregon_probe(hass: HomeAssistant) -> None:
+    entry = await _loaded_entry(hass)
+    result = await _add(hass, entry, "oregon_sensor", {"name": "", "oregon_id": "19713"})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "Sonde Oregon canal 1"
+    result = await _add(hass, entry, "oregon_sensor", {"name": "x", "oregon_id": "70000"})
+    assert result["errors"] == {"oregon_id": "invalid_oregon_id"}

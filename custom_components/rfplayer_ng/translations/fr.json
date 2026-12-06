@@ -26,24 +26,26 @@
   "config_subentries": {
     "chacon_device": {
       "initiate_flow": {
-        "user": "Ajouter un appareil Chacon/DIO"
+        "user": "Ajouter un appareil piloté (Chacon/DIO, Edisio)"
       },
-      "entry_type": "Appareil Chacon/DIO",
+      "entry_type": "Appareil piloté",
       "step": {
         "user": {
-          "title": "Appareil Chacon/DIO",
-          "description": "Utilise la même adresse que dans Jeedom pour garder l'appairage existant. Pour un nouveau module, choisis une adresse libre puis utilise le bouton « Appairer ».",
+          "title": "Appareil piloté",
+          "description": "Reprends l'adresse utilisée dans Jeedom pour garder l'appairage existant. Pour un nouveau module, choisis une adresse libre puis utilise le bouton « Appairer ».",
           "data": {
             "name": "Nom",
+            "protocol": "Protocole",
             "address": "Adresse (A1 à P16, ou 0 à 255)",
             "device_kind": "Type d'appareil"
           }
         },
         "reconfigure": {
-          "title": "Appareil Chacon/DIO",
-          "description": "Utilise la même adresse que dans Jeedom pour garder l'appairage existant. Pour un nouveau module, choisis une adresse libre puis utilise le bouton « Appairer ».",
+          "title": "Appareil piloté",
+          "description": "Reprends l'adresse utilisée dans Jeedom pour garder l'appairage existant. Pour un nouveau module, choisis une adresse libre puis utilise le bouton « Appairer ».",
           "data": {
             "name": "Nom",
+            "protocol": "Protocole",
             "address": "Adresse (A1 à P16, ou 0 à 255)",
             "device_kind": "Type d'appareil"
           }
@@ -51,7 +53,8 @@
       },
       "error": {
         "invalid_address": "Adresse invalide : utilise A1 à P16 ou un nombre de 0 à 255.",
-        "address_in_use": "Cette adresse est déjà utilisée par un autre appareil."
+        "address_in_use": "Cette adresse est déjà utilisée par un autre appareil.",
+        "dimmer_not_supported": "La variation n'est disponible qu'en Chacon/DIO."
       },
       "abort": {
         "reconfigure_successful": "Appareil modifié."
@@ -86,6 +89,68 @@
       "abort": {
         "reconfigure_successful": "Télécommande modifiée."
       }
+    },
+    "chacon_sensor": {
+      "initiate_flow": {
+        "user": "Ajouter un détecteur Chacon/DIO"
+      },
+      "entry_type": "Détecteur Chacon/DIO",
+      "step": {
+        "user": {
+          "title": "Détecteur Chacon/DIO",
+          "description": "Déclenche le détecteur (ouvre la porte) : son identifiant s'affiche dans le capteur « Dernière trame reçue » du RFPlayer. Un identifiant noté en hexadécimal dans Jeedom se saisit avec le préfixe 0x (ex. 0x5c07a689).",
+          "data": {
+            "name": "Nom",
+            "sensor_id": "Identifiant reçu",
+            "sensor_class": "Type de détecteur"
+          }
+        },
+        "reconfigure": {
+          "title": "Détecteur Chacon/DIO",
+          "description": "Déclenche le détecteur (ouvre la porte) : son identifiant s'affiche dans le capteur « Dernière trame reçue » du RFPlayer. Un identifiant noté en hexadécimal dans Jeedom se saisit avec le préfixe 0x (ex. 0x5c07a689).",
+          "data": {
+            "name": "Nom",
+            "sensor_id": "Identifiant reçu",
+            "sensor_class": "Type de détecteur"
+          }
+        }
+      },
+      "error": {
+        "invalid_remote_id": "Identifiant invalide : saisis un nombre, ou un hexadécimal précédé de 0x."
+      },
+      "abort": {
+        "reconfigure_successful": "Détecteur modifié."
+      }
+    },
+    "oregon_sensor": {
+      "initiate_flow": {
+        "user": "Ajouter une sonde Oregon"
+      },
+      "entry_type": "Sonde Oregon",
+      "step": {
+        "user": {
+          "title": "Sonde Oregon",
+          "description": "Attends que la sonde émette (toutes les 40 secondes environ) : son identifiant s'affiche dans « Dernière trame reçue » (ex. OREGON 19713 +21.4°C). Il change quand on remplace les piles : il suffit alors de modifier la sonde ici.",
+          "data": {
+            "name": "Nom",
+            "oregon_id": "Identifiant de la sonde"
+          }
+        },
+        "reconfigure": {
+          "title": "Sonde Oregon",
+          "description": "Attends que la sonde émette (toutes les 40 secondes environ) : son identifiant s'affiche dans « Dernière trame reçue » (ex. OREGON 19713 +21.4°C). Il change quand on remplace les piles : il suffit alors de modifier la sonde ici.",
+          "data": {
+            "name": "Nom",
+            "oregon_id": "Identifiant de la sonde"
+          }
+        }
+      },
+      "error": {
+        "invalid_oregon_id": "Identifiant invalide : saisis le nombre affiché dans « Dernière trame reçue » (0 à 65535)."
+      },
+      "abort": {
+        "reconfigure_successful": "Sonde modifiée."
+      }
     }
   },
   "selector": {
@@ -94,6 +159,21 @@
         "switch": "Prise ou module marche/arrêt",
         "light": "Éclairage marche/arrêt",
         "dimmer": "Éclairage avec variateur"
+      }
+    },
+    "protocol": {
+      "options": {
+        "CHACON": "Chacon/DIO (433 MHz)",
+        "EDISIO": "Edisio (868 MHz)"
+      }
+    },
+    "sensor_class": {
+      "options": {
+        "door": "Porte",
+        "window": "Fenêtre",
+        "garage_door": "Porte de garage",
+        "opening": "Ouverture (autre)",
+        "motion": "Mouvement"
       }
     }
   },

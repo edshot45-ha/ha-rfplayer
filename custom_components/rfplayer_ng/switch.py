@@ -12,8 +12,8 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import RfplayerConfigEntry
-from .const import CONF_ADDRESS, CONF_DEVICE_KIND, KIND_SWITCH, PROTOCOL_CHACON, SUBENTRY_CHACON_DEVICE
-from .entity import RfplayerSubentryEntity
+from .const import CONF_ADDRESS, CONF_DEVICE_KIND, KIND_SWITCH, PROTOCOL_CHACON, CONF_PROTOCOL, SUBENTRY_CHACON_DEVICE
+from .entity import RfplayerSubentryEntity, manufacturer_for as _maker
 from .protocol import RfplayerError
 
 
@@ -41,8 +41,9 @@ class ChaconSwitch(RfplayerSubentryEntity, SwitchEntity, RestoreEntity):
     _attr_name = None
 
     def __init__(self, entry: RfplayerConfigEntry, subentry) -> None:
-        super().__init__(entry, subentry, "switch")
+        super().__init__(entry, subentry, "switch", manufacturer=_maker(subentry))
         self._address: int = subentry.data[CONF_ADDRESS]
+        self._protocol: str = subentry.data.get(CONF_PROTOCOL, PROTOCOL_CHACON)
         self._attr_is_on = False
 
     async def async_added_to_hass(self) -> None:
@@ -53,7 +54,7 @@ class ChaconSwitch(RfplayerSubentryEntity, SwitchEntity, RestoreEntity):
 
     async def _send(self, action: str) -> None:
         try:
-            await self._client.send_order(action, PROTOCOL_CHACON, self._address)
+            await self._client.send_order(action, self._protocol, self._address)
         except RfplayerError as err:
             raise HomeAssistantError(f"Envoi impossible : {err}") from err
 
