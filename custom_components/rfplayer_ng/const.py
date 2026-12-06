@@ -27,7 +27,8 @@ DEVICE_KINDS = [KIND_SWITCH, KIND_LIGHT, KIND_DIMMER]
 
 PROTOCOL_CHACON = "CHACON"
 PROTOCOL_EDISIO = "EDISIO"
-DEVICE_PROTOCOLS = [PROTOCOL_CHACON, PROTOCOL_EDISIO]
+# Clés du formulaire (minuscules imposées par Home Assistant) -> nom de protocole.
+DEVICE_PROTOCOLS = {"chacon": PROTOCOL_CHACON, "edisio": PROTOCOL_EDISIO}
 
 # Classes proposées pour les détecteurs Chacon/DIO (ouvert = trame ON).
 SENSOR_CLASSES = ["door", "window", "garage_door", "opening", "motion"]

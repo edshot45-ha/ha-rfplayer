@@ -266,8 +266,8 @@ class ChaconDeviceSubentryFlow(_SimpleSubentryFlow):
             {
                 vol.Required(CONF_NAME, default=defaults.get(CONF_NAME, "")): TextSelector(),
                 vol.Required(
-                    CONF_PROTOCOL, default=defaults.get(CONF_PROTOCOL, PROTOCOL_CHACON)
-                ): _select(DEVICE_PROTOCOLS, CONF_PROTOCOL),
+                    CONF_PROTOCOL, default=defaults.get(CONF_PROTOCOL, "chacon")
+                ): _select(list(DEVICE_PROTOCOLS), CONF_PROTOCOL),
                 vol.Required(
                     CONF_ADDRESS, default=str(defaults.get(CONF_ADDRESS, ""))
                 ): TextSelector(),
@@ -280,7 +280,7 @@ class ChaconDeviceSubentryFlow(_SimpleSubentryFlow):
     def _defaults_from(self, title: str, data: dict[str, Any]) -> dict[str, Any]:
         return {
             CONF_NAME: title,
-            CONF_PROTOCOL: data.get(CONF_PROTOCOL, PROTOCOL_CHACON),
+            CONF_PROTOCOL: data.get(CONF_PROTOCOL, PROTOCOL_CHACON).lower(),
             CONF_ADDRESS: format_address(data[CONF_ADDRESS]),
             CONF_DEVICE_KIND: data[CONF_DEVICE_KIND],
         }
@@ -288,7 +288,9 @@ class ChaconDeviceSubentryFlow(_SimpleSubentryFlow):
     def _validate(
         self, user_input: dict[str, Any], exclude: str | None
     ) -> tuple[dict[str, Any] | None, dict[str, str]]:
-        protocol = user_input.get(CONF_PROTOCOL, PROTOCOL_CHACON)
+        protocol = DEVICE_PROTOCOLS.get(
+            str(user_input.get(CONF_PROTOCOL, "chacon")).lower(), PROTOCOL_CHACON
+        )
         try:
             address = parse_address(user_input[CONF_ADDRESS])
         except ValueError:

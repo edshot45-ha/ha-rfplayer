@@ -90,26 +90,26 @@ async def test_add_device_address_checks(hass: HomeAssistant) -> None:
     entry = await _loaded_entry(hass)
     result = await _add(
         hass, entry, "chacon_device",
-        {"name": "Ventilation", "protocol": "CHACON", "address": "A8", "device_kind": "switch"},
+        {"name": "Ventilation", "protocol": "chacon", "address": "A8", "device_kind": "switch"},
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     sub = next(iter(entry.subentries.values()))
-    assert sub.data == {"protocol": "CHACON", "address": 7, "device_kind": "switch"}
+    assert sub.data == {"protocol": "chacon", "address": 7, "device_kind": "switch"}
 
     # Même adresse en Chacon : refusée ; en Edisio : acceptée.
     result = await _add(
         hass, entry, "chacon_device",
-        {"name": "Doublon", "protocol": "CHACON", "address": "7", "device_kind": "switch"},
+        {"name": "Doublon", "protocol": "chacon", "address": "7", "device_kind": "switch"},
     )
     assert result["errors"] == {"address": "address_in_use"}
     result = await _add(
         hass, entry, "chacon_device",
-        {"name": "Edisio", "protocol": "EDISIO", "address": "7", "device_kind": "dimmer"},
+        {"name": "Edisio", "protocol": "edisio", "address": "7", "device_kind": "dimmer"},
     )
     assert result["errors"] == {"device_kind": "dimmer_not_supported"}
     result = await _add(
         hass, entry, "chacon_device",
-        {"name": "Edisio", "protocol": "EDISIO", "address": "7", "device_kind": "light"},
+        {"name": "Edisio", "protocol": "edisio", "address": "7", "device_kind": "light"},
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
 

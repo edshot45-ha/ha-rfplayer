@@ -163,8 +163,8 @@
     },
     "protocol": {
       "options": {
-        "CHACON": "Chacon/DIO (433 MHz)",
-        "EDISIO": "Edisio (868 MHz)"
+        "chacon": "Chacon/DIO (433 MHz)",
+        "edisio": "Edisio (868 MHz)"
       }
     },
     "sensor_class": {
