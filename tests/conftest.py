@@ -9,7 +9,8 @@ from unittest.mock import patch
 import pytest
 
 HELLO_ANSWER = (
-    b"ZIA-- Welcome to Ziblue Dongle RFPLAYER (RFP1000, Firmware V1.12 Mac 0xF6C09FA1)!\r\n"
+    # Comme le vrai RFPlayer : réponse terminée par un caractère nul.
+    b"ZIA-- Welcome to Ziblue Dongle RFPLAYER (RFP1000, Firmware V1.39 Mac 0xF6C09FA1)!\x00"
 )
 
 
@@ -34,12 +35,15 @@ class FakeTransport(asyncio.Transport):
             self.closed = True
             self.protocol.connection_lost(None)
 
+    def abort(self) -> None:
+        self.close()
+
     def is_closing(self) -> bool:
         return self.closed
 
     def receive(self, line: str) -> None:
         """Injecte une ligne comme si elle venait du RFPlayer."""
-        self.protocol.data_received((line + "\r\n").encode("latin-1"))
+        self.protocol.data_received((line + "\x00").encode("latin-1"))
 
     @property
     def orders(self) -> list[str]:

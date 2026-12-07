@@ -234,8 +234,15 @@ def parse_hello(answer: str) -> DongleInfo:
 FrameCallback = Callable[[RfplayerFrame], None]
 
 
+_TERMINATORS = ("\0", "\r", "\n")
+
+
 class _SerialProtocol(asyncio.Protocol):
-    """Découpe le flux série en lignes commençant par ``ZI``."""
+    """Découpe le flux série en lignes commençant par ``ZI``.
+
+    Le RFPlayer termine ses réponses et ses trames par ``\\0`` (caractère nul)
+    ou ``\\r`` ; ``\\n`` est aussi accepté.
+    """
 
     def __init__(self, client: RfplayerClient) -> None:
         self._client = client
@@ -248,7 +255,9 @@ class _SerialProtocol(asyncio.Protocol):
     def data_received(self, data: bytes) -> None:
         self._buffer += data.decode("latin-1")
         while True:
-            positions = [p for p in (self._buffer.find("\r"), self._buffer.find("\n")) if p >= 0]
+            positions = [
+                p for p in (self._buffer.find(t) for t in _TERMINATORS) if p >= 0
+            ]
             if not positions:
                 break
             end = min(positions)
@@ -300,7 +309,9 @@ class RfplayerClient:
         """Ferme le port série."""
         self.connected = False
         if self._protocol and self._protocol.transport:
-            self._protocol.transport.close()
+            # abort() ferme tout de suite, même si des données attendent d'être
+            # envoyées ; close() pourrait garder le port verrouillé indéfiniment.
+            self._protocol.transport.abort()
         self._protocol = None
 
     async def send(self, command: str) -> None:

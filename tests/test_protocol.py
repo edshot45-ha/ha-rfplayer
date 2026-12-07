@@ -88,3 +88,16 @@ def test_parse_oregon_measures() -> None:
     assert frame.adr_channel == 19713
     assert frame.measures == {"temperature": -3.5, "hygrometry": 81.0}
     assert frame.low_battery is False
+
+
+def test_terminators_split_lines() -> None:
+    """Réponses terminées par \\0, \\r ou \\n, éventuellement découpées en morceaux."""
+    from custom_components.rfplayer_ng.protocol import RfplayerClient, _SerialProtocol
+
+    client = RfplayerClient("/dev/null")
+    lines: list[str] = []
+    client.handle_line = lines.append  # type: ignore[method-assign]
+    proto = _SerialProtocol(client)
+    proto.data_received(b"ZIA-- Welcome to Zib")
+    proto.data_received(b"lue Dongle\x00ZIA--PONG\r\n\x00junk ZIA33{}\n")
+    assert lines == ["ZIA-- Welcome to Ziblue Dongle", "ZIA--PONG", "ZIA33{}"]
