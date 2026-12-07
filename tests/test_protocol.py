@@ -101,3 +101,12 @@ def test_terminators_split_lines() -> None:
     proto.data_received(b"ZIA-- Welcome to Zib")
     proto.data_received(b"lue Dongle\x00ZIA--PONG\r\n\x00junk ZIA33{}\n")
     assert lines == ["ZIA-- Welcome to Ziblue Dongle", "ZIA--PONG", "ZIA33{}"]
+
+
+def test_parse_hello_real_firmware_139() -> None:
+    """Réponse réelle d'un RFPlayer en firmware 1.39 : pas d'adresse MAC, « Firmware= »."""
+    info = parse_hello(
+        "Welcome to Ziblue Dongle RFPLAYER (RFP1000, Firmware=V1.39 F=433Mhz & 868Mhz EU)!"
+    )
+    assert info.firmware == "1.39"
+    assert info.mac is None

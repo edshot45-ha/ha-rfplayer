@@ -59,7 +59,7 @@ SUBTYPE_NAMES: dict[int, str] = {
 
 _X10_ADDRESS = re.compile(r"^([A-P])(1[0-6]|[1-9])$")
 _MAC = re.compile(r"Mac\s+(0x[0-9A-Fa-f]+)")
-_FIRMWARE = re.compile(r"Firmware\s+V?([0-9.]+)")
+_FIRMWARE = re.compile(r"Firmware[\s=]+V?([0-9.]+)")
 
 
 class RfplayerError(Exception):
