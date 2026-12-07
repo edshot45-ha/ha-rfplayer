@@ -110,3 +110,18 @@ def test_parse_hello_real_firmware_139() -> None:
     )
     assert info.firmware == "1.39"
     assert info.mac is None
+
+
+def test_build_parrot_learn() -> None:
+    from custom_components.rfplayer_ng.protocol import build_parrot_learn
+
+    assert build_parrot_learn(0) == "PARROTLEARN ID 0 ON"
+    assert build_parrot_learn("B2", "off", "Portail") == "PARROTLEARN ID 17 OFF [Portail]"
+    # Mémo : accents retirés, crochets neutralisés, 30 caractères au plus.
+    assert build_parrot_learn(3, "on", "Sonnette [entrée] très très longue") == (
+        "PARROTLEARN ID 3 ON [Sonnette entree tres tres long]"
+    )
+    with pytest.raises(ValueError):
+        build_parrot_learn("P1")
+    with pytest.raises(ValueError):
+        build_parrot_learn(1, "TOGGLE")

@@ -46,6 +46,21 @@ Choisis le type (porte, fenêtre, porte de garage, mouvement…) et saisis l'ide
 
 Saisis l'identifiant affiché dans **Dernière trame reçue** (par exemple `19713`). Il regroupe l'adresse et le canal de la sonde ; l'adresse change quand on remplace les piles : il suffit alors de modifier la sonde avec le nouvel identifiant. La sonde fournit la température, l'humidité, la pile faible et le niveau du signal (désactivé par défaut).
 
+### Appareil appris (Parrot)
+
+Le mode Parrot copie la trame d'une télécommande que l'intégration ne sait pas décoder (portail, store, prise d'une autre marque, détecteur…), puis la rejoue.
+
+1. Ajoute un **appareil appris (Parrot)** et choisis son type :
+   - **Appareil marche/arrêt** : un interrupteur qui rejoue la trame ON ou OFF, avec les boutons *Apprendre ON* et *Apprendre OFF*.
+   - **Commande unique** (portail, sonnette…) : un bouton qui rejoue la trame, avec un bouton *Apprendre*.
+   - **Détecteur** : un capteur qui passe à « activé » quand le RFPlayer reconnaît la trame ON, et à « désactivé » sur la trame OFF.
+2. Appuie sur le bouton d'apprentissage : le RFPlayer écoute pendant 2 minutes au plus.
+3. Tiens la télécommande d'origine à 2-3 m et appuie plusieurs fois sur sa touche. Le dongle clignote en bleu, puis passe au rose si la trame est apprise, au rouge si la capture est mauvaise (rapproche-toi alors un peu et recommence).
+
+Les adresses vont de A1 à O16 (P1 à P16 sont réservées). Seules les adresses **A1 à B16** sont aussi reconnues en réception : obligatoires pour un détecteur, et pour un appareil marche/arrêt elles permettent de suivre les appuis faits avec la télécommande d'origine. Les trames apprises sont gardées dans le dongle, même débranché.
+
+L'action `rfplayer_ng.parrot_learn` (adresse, entrée ON ou OFF, mémo) lance aussi un apprentissage sans créer d'appareil.
+
 ## Pour les automatisations
 
 - Chaque trame radio décodée, quel que soit le protocole, déclenche l'événement `rfplayer_ng_frame` avec `protocol`, `id`, `action`, `rf_level` et le détail `infos`.

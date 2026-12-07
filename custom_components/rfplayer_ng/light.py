@@ -15,13 +15,14 @@ from . import RfplayerConfigEntry
 from .const import (
     CONF_ADDRESS,
     CONF_DEVICE_KIND,
+    CONF_PROTOCOL,
     KIND_DIMMER,
     KIND_LIGHT,
     PROTOCOL_CHACON,
-    CONF_PROTOCOL,
     SUBENTRY_CHACON_DEVICE,
 )
-from .entity import RfplayerSubentryEntity, manufacturer_for as _maker
+from .entity import RfplayerSubentryEntity
+from .entity import manufacturer_for as _maker
 from .protocol import RfplayerError
 
 

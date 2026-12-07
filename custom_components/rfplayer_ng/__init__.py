@@ -5,25 +5,29 @@ from __future__ import annotations
 import logging
 
 import voluptuous as vol
-
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_DEVICE_ID, Platform
 from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
-from homeassistant.helpers import config_validation as cv, device_registry as dr
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.typing import ConfigType
 
 from .const import (
+    ATTR_ACTION,
+    ATTR_ADDRESS,
     ATTR_COMMAND,
+    ATTR_REMINDER,
     CONF_PORT,
     DOMAIN,
     EVENT_FRAME_RECEIVED,
     MANUFACTURER,
+    SERVICE_PARROT_LEARN,
     SERVICE_SEND_COMMAND,
     SIGNAL_FRAME,
 )
-from .protocol import RfplayerClient, RfplayerError, RfplayerFrame
+from .protocol import RfplayerClient, RfplayerError, RfplayerFrame, parse_address
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -47,28 +51,51 @@ SEND_COMMAND_SCHEMA = vol.Schema(
     }
 )
 
+PARROT_LEARN_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_ADDRESS): cv.string,
+        vol.Optional(ATTR_ACTION, default="on"): vol.In(["on", "off"]),
+        vol.Optional(ATTR_REMINDER): cv.string,
+    }
+)
+
+
+def _connected_client(hass: HomeAssistant) -> RfplayerClient:
+    for entry in hass.config_entries.async_loaded_entries(DOMAIN):
+        if entry.runtime_data.connected:
+            return entry.runtime_data
+    raise HomeAssistantError("Aucun RFPlayer connecté")
+
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Déclare l'action d'envoi de commande brute."""
+    """Déclare les actions : commande brute et apprentissage Parrot."""
 
     async def _send_command(call: ServiceCall) -> None:
-        entries = [
-            entry
-            for entry in hass.config_entries.async_loaded_entries(DOMAIN)
-            if entry.runtime_data.connected
-        ]
-        if not entries:
-            raise HomeAssistantError("Aucun RFPlayer connecté")
+        client = _connected_client(hass)
         command: str = call.data[ATTR_COMMAND].strip()
         if command.upper().startswith("ZIA++"):
             command = command[5:]
         try:
-            await entries[0].runtime_data.send(command)
+            await client.send(command)
         except RfplayerError as err:
+            raise HomeAssistantError(str(err)) from err
+
+    async def _parrot_learn(call: ServiceCall) -> None:
+        client = _connected_client(hass)
+        try:
+            await client.parrot_learn(
+                parse_address(call.data[ATTR_ADDRESS]),
+                call.data[ATTR_ACTION],
+                call.data.get(ATTR_REMINDER),
+            )
+        except (RfplayerError, ValueError) as err:
             raise HomeAssistantError(str(err)) from err
 
     hass.services.async_register(
         DOMAIN, SERVICE_SEND_COMMAND, _send_command, schema=SEND_COMMAND_SCHEMA
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_PARROT_LEARN, _parrot_learn, schema=PARROT_LEARN_SCHEMA
     )
     return True
 

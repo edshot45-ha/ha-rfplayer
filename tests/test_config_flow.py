@@ -121,3 +121,42 @@ async def test_add_oregon_probe(hass: HomeAssistant) -> None:
     assert result["title"] == "Sonde Oregon canal 1"
     result = await _add(hass, entry, "oregon_sensor", {"name": "x", "oregon_id": "70000"})
     assert result["errors"] == {"oregon_id": "invalid_oregon_id"}
+
+
+async def test_add_parrot_devices(hass: HomeAssistant) -> None:
+    entry = await _loaded_entry(hass)
+    # Adresse libre proposée par défaut.
+    result = await hass.config_entries.subentries.async_init(
+        (entry.entry_id, "parrot_device"), context={"source": "user"}
+    )
+    defaults = {k.schema: k.default() for k in result["data_schema"].schema}
+    assert defaults["address"] == "A1"
+
+    result = await _add(
+        hass, entry, "parrot_device",
+        {"name": "Portail", "parrot_kind": "button", "address": "C1", "sensor_class": "opening"},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    sub = next(iter(entry.subentries.values()))
+    assert sub.data == {"parrot_kind": "button", "address": 32}
+
+    result = await _add(
+        hass, entry, "parrot_device",
+        {"name": "Fumée", "parrot_kind": "sensor", "address": "C2", "sensor_class": "smoke"},
+    )
+    assert result["errors"] == {"address": "sensor_address"}
+    result = await _add(
+        hass, entry, "parrot_device",
+        {"name": "X", "parrot_kind": "switch", "address": "P1", "sensor_class": "opening"},
+    )
+    assert result["errors"] == {"address": "invalid_parrot_address"}
+    result = await _add(
+        hass, entry, "parrot_device",
+        {"name": "X", "parrot_kind": "switch", "address": "32", "sensor_class": "opening"},
+    )
+    assert result["errors"] == {"address": "address_in_use"}
+    result = await _add(
+        hass, entry, "parrot_device",
+        {"name": "Fumée", "parrot_kind": "sensor", "address": "B16", "sensor_class": "smoke"},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY

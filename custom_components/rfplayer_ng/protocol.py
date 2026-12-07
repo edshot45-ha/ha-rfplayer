@@ -8,11 +8,12 @@ format JSON (préfixe ``ZIA33``).
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
-from dataclasses import dataclass, field
 import json
 import logging
 import re
+import unicodedata
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from typing import Any
 
 import serial_asyncio_fast
@@ -119,6 +120,36 @@ def build_order(
     if qualifier is not None:
         parts.extend(["QUALIFIER", str(qualifier)])
     return " ".join(parts)
+
+
+# Mode Parrot : A1 à O16 enregistrables (P1-P16 réservés), seules les entrées
+# A1 à B16 sont reconnues à la réception.
+PARROT_MAX_ADDRESS = 239
+PARROT_MAX_RX_ADDRESS = 31
+_REMINDER_MAX = 30
+
+
+def _reminder(text: str) -> str:
+    """Texte mémo pour le dongle : ASCII, sans crochets, 30 caractères au plus."""
+    ascii_text = (
+        unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
+    )
+    cleaned = re.sub(r"[\[\]\r\n\0]", " ", ascii_text)
+    return " ".join(cleaned.split())[:_REMINDER_MAX].strip()
+
+
+def build_parrot_learn(address: int, action: str = "ON", reminder: str | None = None) -> str:
+    """Construit « PARROTLEARN ID x ON [mémo] » (capture d'une trame inconnue)."""
+    number = parse_address(address)
+    if number > PARROT_MAX_ADDRESS:
+        raise ValueError(f"Adresse Parrot hors limites (A1 à O16) : {address!r}")
+    action = action.upper()
+    if action not in ("ON", "OFF"):
+        raise ValueError(f"Action Parrot invalide : {action!r}")
+    command = f"PARROTLEARN ID {number} {action}"
+    if reminder and (text := _reminder(reminder)):
+        command += f" [{text}]"
+    return command
 
 
 @dataclass(slots=True)
@@ -294,7 +325,7 @@ class RfplayerClient:
             transport, protocol = await serial_asyncio_fast.create_serial_connection(
                 loop, lambda: _SerialProtocol(self), self.port, baudrate=BAUDRATE
             )
-        except Exception as err:  # noqa: BLE001 - pyserial lève des types variés
+        except Exception as err:
             raise RfplayerError(f"Impossible d'ouvrir {self.port} : {err}") from err
         # Le transport renvoyé est utilisable tout de suite ; connection_made()
         # du protocole n'est appelé qu'au tour de boucle suivant.
@@ -349,6 +380,12 @@ class RfplayerClient:
         """Envoie un ordre radio (ON, OFF, DIM, ASSOC…)."""
         await self.send(build_order(action, protocol, address, **kwargs))
 
+    async def parrot_learn(
+        self, address: int, action: str = "ON", reminder: str | None = None
+    ) -> None:
+        """Lance la capture Parrot : le dongle écoute pendant 2 minutes au plus."""
+        await self.send(build_parrot_learn(address, action, reminder))
+
     def add_frame_listener(self, callback: FrameCallback) -> Callable[[], None]:
         """Abonne une fonction aux trames reçues ; renvoie la fonction de désabonnement."""
         self._frame_listeners.append(callback)
@@ -373,7 +410,7 @@ class RfplayerClient:
             for listener in list(self._frame_listeners):
                 try:
                     listener(frame)
-                except Exception:  # noqa: BLE001 - un abonné ne doit pas bloquer les autres
+                except Exception:
                     _LOGGER.exception("Erreur dans le traitement d'une trame")
 
     def handle_connection_lost(self, exc: Exception | None) -> None:

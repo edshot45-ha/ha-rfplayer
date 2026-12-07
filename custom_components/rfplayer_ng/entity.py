@@ -2,19 +2,28 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 
 from . import RfplayerConfigEntry
-from typing import Any
-
-from .const import CONF_ADDRESS, CONF_OREGON_ID, CONF_PROTOCOL, DOMAIN, PROTOCOL_EDISIO
+from .const import (
+    CONF_ADDRESS,
+    CONF_OREGON_ID,
+    CONF_PROTOCOL,
+    DOMAIN,
+    PROTOCOL_EDISIO,
+    SUBENTRY_PARROT_DEVICE,
+)
 from .protocol import format_address
 
 
 def manufacturer_for(subentry: ConfigSubentry) -> str:
     """Fabricant affiché selon le protocole de l'appareil."""
+    if subentry.subentry_type == SUBENTRY_PARROT_DEVICE:
+        return "Appris par le RFPlayer (Parrot)"
     if subentry.data.get(CONF_PROTOCOL) == PROTOCOL_EDISIO:
         return "Chacon (Edisio)"
     return "Chacon / DIO"

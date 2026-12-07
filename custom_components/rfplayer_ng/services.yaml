@@ -5,3 +5,23 @@ send_command:
       example: "ON CHACON ID 3"
       selector:
         text:
+
+parrot_learn:
+  fields:
+    address:
+      required: true
+      example: "A1"
+      selector:
+        text:
+    action:
+      default: "on"
+      selector:
+        select:
+          options:
+            - "on"
+            - "off"
+          translation_key: parrot_action
+    reminder:
+      example: "Portail"
+      selector:
+        text:

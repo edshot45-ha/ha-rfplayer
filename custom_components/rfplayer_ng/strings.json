@@ -151,6 +151,42 @@
       "abort": {
         "reconfigure_successful": "Probe updated."
       }
+    },
+    "parrot_device": {
+      "initiate_flow": {
+        "user": "Add a learnt device (Parrot)"
+      },
+      "entry_type": "Learnt device (Parrot)",
+      "step": {
+        "user": {
+          "title": "Learnt device (Parrot)",
+          "description": "1. Pick the device type and a free address, then save.\n2. On the new device, press **Learn** (or Learn ON / Learn OFF): the RFPlayer listens for 2 minutes at most.\n3. Hold the original remote 2 to 3 m away and press its button repeatedly: blue blinking, then pink = learnt, red = bad capture.\nAddresses A1 to B16 are also recognised on reception (needed for detectors); C1 to O16 can only be replayed.",
+          "data": {
+            "name": "Name",
+            "parrot_kind": "Device type",
+            "address": "Parrot address (A1 to O16)",
+            "sensor_class": "Detector type (detectors only)"
+          }
+        },
+        "reconfigure": {
+          "title": "Learnt device (Parrot)",
+          "description": "1. Pick the device type and a free address, then save.\n2. On the new device, press **Learn** (or Learn ON / Learn OFF): the RFPlayer listens for 2 minutes at most.\n3. Hold the original remote 2 to 3 m away and press its button repeatedly: blue blinking, then pink = learnt, red = bad capture.\nAddresses A1 to B16 are also recognised on reception (needed for detectors); C1 to O16 can only be replayed.",
+          "data": {
+            "name": "Name",
+            "parrot_kind": "Device type",
+            "address": "Parrot address (A1 to O16)",
+            "sensor_class": "Detector type (detectors only)"
+          }
+        }
+      },
+      "error": {
+        "invalid_parrot_address": "Invalid address: use A1 to O16 (P1 to P16 are reserved).",
+        "sensor_address": "A detector must use an address from A1 to B16: only those are recognised on reception.",
+        "address_in_use": "This address is already used by another learnt device."
+      },
+      "abort": {
+        "reconfigure_successful": "Device updated. Learn the frames again if you changed the address."
+      }
     }
   },
   "selector": {
@@ -173,7 +209,23 @@
         "window": "Window",
         "garage_door": "Garage door",
         "opening": "Opening (other)",
-        "motion": "Motion"
+        "motion": "Motion",
+        "smoke": "Smoke",
+        "moisture": "Water leak",
+        "problem": "Problem / alarm"
+      }
+    },
+    "parrot_kind": {
+      "options": {
+        "switch": "On/off device (ON and OFF frames)",
+        "button": "Single command (gate, doorbell…)",
+        "sensor": "Detector (recognised on reception)"
+      }
+    },
+    "parrot_action": {
+      "options": {
+        "on": "ON",
+        "off": "OFF"
       }
     }
   },
@@ -181,6 +233,15 @@
     "button": {
       "pair": {
         "name": "Pair"
+      },
+      "learn": {
+        "name": "Learn"
+      },
+      "learn_on": {
+        "name": "Learn ON"
+      },
+      "learn_off": {
+        "name": "Learn OFF"
       }
     },
     "event": {
@@ -212,6 +273,24 @@
         "command": {
           "name": "Command",
           "description": "RFPlayer API command."
+        }
+      }
+    },
+    "parrot_learn": {
+      "name": "Learn a frame (Parrot)",
+      "description": "Starts the Parrot capture on an address: the RFPlayer listens for 2 minutes at most, press the original remote 2-3 m away.",
+      "fields": {
+        "address": {
+          "name": "Address",
+          "description": "Parrot address, A1 to O16."
+        },
+        "action": {
+          "name": "Entry",
+          "description": "Store the frame as the ON or the OFF of this address."
+        },
+        "reminder": {
+          "name": "Reminder",
+          "description": "Text saved in the dongle (30 characters max)."
         }
       }
     }

@@ -212,3 +212,100 @@ async def test_oregon_probe(hass: HomeAssistant, fake_serial) -> None:
     assert hass.states.get(_eid(hass, "binary_sensor", "Sonde bureau Battery")).state == STATE_ON
     last = hass.states.get(_eid(hass, "sensor", "RFPlayer Last received frame"))
     assert last.state == "OREGON 49153 +21.4°C"
+
+
+def _parrot(address: int, sub_type: int) -> str:
+    return (
+        'ZIA33{ "frame" :{"header": {"frameType": "0", "dataFlag": "0", "rfLevel": "-55", '
+        '"protocol": "11", "protocolMeaning": "PARROT", "infoType": "0", "frequency": "433920"},'
+        f'"infos": {{"subType": "{sub_type}", "id": "{address}"}}}}}}'
+    )
+
+
+def _parrot_entry() -> MockConfigEntry:
+    return MockConfigEntry(
+        domain=DOMAIN,
+        title="RFPlayer",
+        data={"port": "/dev/ttyUSB0"},
+        subentries_data=[
+            ConfigSubentryData(
+                subentry_type="parrot_device", title="Store salon",
+                data={"parrot_kind": "switch", "address": 1}, unique_id=None,
+            ),
+            ConfigSubentryData(
+                subentry_type="parrot_device", title="Portail",
+                data={"parrot_kind": "button", "address": 40}, unique_id=None,
+            ),
+            ConfigSubentryData(
+                subentry_type="parrot_device", title="Détecteur fumée",
+                data={"parrot_kind": "sensor", "address": 2, "sensor_class": "smoke"},
+                unique_id=None,
+            ),
+        ],
+    )
+
+
+async def _setup_parrot(hass: HomeAssistant):
+    entry = _parrot_entry()
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+async def test_parrot_switch(hass: HomeAssistant, fake_serial) -> None:
+    await _setup_parrot(hass)
+    entity_id = _eid(hass, "switch", "Store salon")
+    await hass.services.async_call("switch", "turn_on", {ATTR_ENTITY_ID: entity_id}, blocking=True)
+    await hass.services.async_call("switch", "turn_off", {ATTR_ENTITY_ID: entity_id}, blocking=True)
+    assert fake_serial.transport.orders == ["ON PARROT ID 1", "OFF PARROT ID 1"]
+    # La télécommande d'origine, reconnue par le dongle, met l'état à jour.
+    fake_serial.transport.receive(_parrot(1, 1))
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).state == STATE_ON
+    fake_serial.transport.receive(_parrot(5, 0))  # autre adresse : ignorée
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).state == STATE_ON
+
+
+async def test_parrot_buttons(hass: HomeAssistant, fake_serial) -> None:
+    await _setup_parrot(hass)
+    await hass.services.async_call(
+        "button", "press", {ATTR_ENTITY_ID: _eid(hass, "button", "Portail")}, blocking=True
+    )
+    await hass.services.async_call(
+        "button", "press", {ATTR_ENTITY_ID: _eid(hass, "button", "Portail Learn")}, blocking=True
+    )
+    await hass.services.async_call(
+        "button", "press",
+        {ATTR_ENTITY_ID: _eid(hass, "button", "Store salon Learn OFF")}, blocking=True,
+    )
+    assert fake_serial.transport.orders == [
+        "ON PARROT ID 40",
+        "PARROTLEARN ID 40 ON [Portail]",
+        "PARROTLEARN ID 1 OFF [Store salon OFF]",
+    ]
+    names = {s.attributes.get("friendly_name") for s in hass.states.async_all("button")}
+    assert "Portail Learn OFF" not in names
+    assert "Store salon Learn ON" in names
+
+
+async def test_parrot_detector(hass: HomeAssistant, fake_serial) -> None:
+    await _setup_parrot(hass)
+    entity_id = _eid(hass, "binary_sensor", "Détecteur fumée")
+    assert hass.states.get(entity_id).attributes["device_class"] == "smoke"
+    fake_serial.transport.receive(_parrot(2, 1))
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).state == STATE_ON
+    fake_serial.transport.receive(_parrot(2, 0))
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).state == STATE_OFF
+
+
+async def test_parrot_learn_action(hass: HomeAssistant, fake_serial) -> None:
+    await _setup_parrot(hass)
+    await hass.services.async_call(
+        DOMAIN, "parrot_learn",
+        {"address": "C3", "action": "off", "reminder": "Prise test"}, blocking=True,
+    )
+    assert fake_serial.transport.orders == ["PARROTLEARN ID 34 OFF [Prise test]"]

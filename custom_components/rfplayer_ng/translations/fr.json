@@ -151,6 +151,42 @@
       "abort": {
         "reconfigure_successful": "Sonde modifiée."
       }
+    },
+    "parrot_device": {
+      "initiate_flow": {
+        "user": "Ajouter un appareil appris (Parrot)"
+      },
+      "entry_type": "Appareil appris (Parrot)",
+      "step": {
+        "user": {
+          "title": "Appareil appris (Parrot)",
+          "description": "1. Choisissez le type et une adresse libre, puis validez.\n2. Sur le nouvel appareil, appuyez sur **Apprendre** (ou Apprendre ON / Apprendre OFF) : le RFPlayer écoute pendant 2 minutes au plus.\n3. Placez la télécommande d'origine à 2-3 m et appuyez plusieurs fois sur sa touche : clignotement bleu, puis rose = trame apprise, rouge = mauvaise capture.\nLes adresses A1 à B16 sont aussi reconnues en réception (obligatoire pour un détecteur) ; C1 à O16 peuvent seulement être rejouées.",
+          "data": {
+            "name": "Nom",
+            "parrot_kind": "Type d'appareil",
+            "address": "Adresse Parrot (A1 à O16)",
+            "sensor_class": "Type de détecteur (détecteurs uniquement)"
+          }
+        },
+        "reconfigure": {
+          "title": "Appareil appris (Parrot)",
+          "description": "1. Choisissez le type et une adresse libre, puis validez.\n2. Sur le nouvel appareil, appuyez sur **Apprendre** (ou Apprendre ON / Apprendre OFF) : le RFPlayer écoute pendant 2 minutes au plus.\n3. Placez la télécommande d'origine à 2-3 m et appuyez plusieurs fois sur sa touche : clignotement bleu, puis rose = trame apprise, rouge = mauvaise capture.\nLes adresses A1 à B16 sont aussi reconnues en réception (obligatoire pour un détecteur) ; C1 à O16 peuvent seulement être rejouées.",
+          "data": {
+            "name": "Nom",
+            "parrot_kind": "Type d'appareil",
+            "address": "Adresse Parrot (A1 à O16)",
+            "sensor_class": "Type de détecteur (détecteurs uniquement)"
+          }
+        }
+      },
+      "error": {
+        "invalid_parrot_address": "Adresse invalide : utilisez A1 à O16 (P1 à P16 sont réservées).",
+        "sensor_address": "Un détecteur doit utiliser une adresse de A1 à B16 : seules celles-ci sont reconnues en réception.",
+        "address_in_use": "Cette adresse est déjà utilisée par un autre appareil appris."
+      },
+      "abort": {
+        "reconfigure_successful": "Appareil modifié. Réapprenez les trames si vous avez changé l'adresse."
+      }
     }
   },
   "selector": {
@@ -173,7 +209,23 @@
         "window": "Fenêtre",
         "garage_door": "Porte de garage",
         "opening": "Ouverture (autre)",
-        "motion": "Mouvement"
+        "motion": "Mouvement",
+        "smoke": "Fumée",
+        "moisture": "Fuite d'eau",
+        "problem": "Problème / alarme"
+      }
+    },
+    "parrot_kind": {
+      "options": {
+        "switch": "Appareil marche/arrêt (trames ON et OFF)",
+        "button": "Commande unique (portail, sonnette…)",
+        "sensor": "Détecteur (reconnu en réception)"
+      }
+    },
+    "parrot_action": {
+      "options": {
+        "on": "ON",
+        "off": "OFF"
       }
     }
   },
@@ -181,6 +233,15 @@
     "button": {
       "pair": {
         "name": "Appairer"
+      },
+      "learn": {
+        "name": "Apprendre"
+      },
+      "learn_on": {
+        "name": "Apprendre ON"
+      },
+      "learn_off": {
+        "name": "Apprendre OFF"
       }
     },
     "event": {
@@ -212,6 +273,24 @@
         "command": {
           "name": "Commande",
           "description": "Commande de l'API RFPlayer."
+        }
+      }
+    },
+    "parrot_learn": {
+      "name": "Apprendre une trame (Parrot)",
+      "description": "Lance la capture Parrot sur une adresse : le RFPlayer écoute pendant 2 minutes au plus, appuyez sur la télécommande d'origine à 2-3 m.",
+      "fields": {
+        "address": {
+          "name": "Adresse",
+          "description": "Adresse Parrot, de A1 à O16."
+        },
+        "action": {
+          "name": "Entrée",
+          "description": "Enregistre la trame comme ON ou comme OFF de cette adresse."
+        },
+        "reminder": {
+          "name": "Mémo",
+          "description": "Texte enregistré dans le dongle (30 caractères au plus)."
         }
       }
     }

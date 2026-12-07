@@ -8,7 +8,6 @@ from typing import Any
 
 import serial.tools.list_ports
 import voluptuous as vol
-
 from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
@@ -29,6 +28,7 @@ from .const import (
     CONF_ADDRESS,
     CONF_DEVICE_KIND,
     CONF_OREGON_ID,
+    CONF_PARROT_KIND,
     CONF_PORT,
     CONF_PROTOCOL,
     CONF_REMOTE_ID,
@@ -39,14 +39,26 @@ from .const import (
     DOMAIN,
     KIND_DIMMER,
     KIND_SWITCH,
+    PARROT_KIND_SENSOR,
+    PARROT_KIND_SWITCH,
+    PARROT_KINDS,
+    PARROT_SENSOR_CLASSES,
     PROTOCOL_CHACON,
     SENSOR_CLASSES,
     SUBENTRY_CHACON_DEVICE,
     SUBENTRY_CHACON_REMOTE,
     SUBENTRY_CHACON_SENSOR,
     SUBENTRY_OREGON_SENSOR,
+    SUBENTRY_PARROT_DEVICE,
 )
-from .protocol import RfplayerClient, RfplayerError, format_address, parse_address
+from .protocol import (
+    PARROT_MAX_ADDRESS,
+    PARROT_MAX_RX_ADDRESS,
+    RfplayerClient,
+    RfplayerError,
+    format_address,
+    parse_address,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -108,6 +120,7 @@ class RfplayerConfigFlow(ConfigFlow, domain=DOMAIN):
             SUBENTRY_CHACON_REMOTE: ChaconRemoteSubentryFlow,
             SUBENTRY_CHACON_SENSOR: ChaconSensorSubentryFlow,
             SUBENTRY_OREGON_SENSOR: OregonSensorSubentryFlow,
+            SUBENTRY_PARROT_DEVICE: ParrotDeviceSubentryFlow,
         }
 
     async def async_step_user(
@@ -389,3 +402,72 @@ class OregonSensorSubentryFlow(_SimpleSubentryFlow):
     def _default_title(self, data: dict[str, Any]) -> str:
         oregon_id = data[CONF_OREGON_ID]
         return f"Sonde Oregon canal {oregon_id & 0xFF}"
+
+
+def _used_parrot_addresses(entry: ConfigEntry, exclude: str | None = None) -> set[int]:
+    return {
+        sub.data[CONF_ADDRESS]
+        for sub_id, sub in entry.subentries.items()
+        if sub.subentry_type == SUBENTRY_PARROT_DEVICE and sub_id != exclude
+    }
+
+
+def _first_free_parrot_address(entry: ConfigEntry) -> str:
+    used = _used_parrot_addresses(entry)
+    for number in range(PARROT_MAX_ADDRESS + 1):
+        if number not in used:
+            return format_address(number)
+    return ""
+
+
+class ParrotDeviceSubentryFlow(_SimpleSubentryFlow):
+    """Appareil appris en mode Parrot (copie de la trame d'une télécommande)."""
+
+    def _schema(self, defaults: dict[str, Any]) -> vol.Schema:
+        address = defaults.get(CONF_ADDRESS) or _first_free_parrot_address(
+            self._get_entry()
+        )
+        return vol.Schema(
+            {
+                vol.Required(CONF_NAME, default=defaults.get(CONF_NAME, "")): TextSelector(),
+                vol.Required(
+                    CONF_PARROT_KIND,
+                    default=defaults.get(CONF_PARROT_KIND, PARROT_KIND_SWITCH),
+                ): _select(PARROT_KINDS, CONF_PARROT_KIND),
+                vol.Required(CONF_ADDRESS, default=str(address)): TextSelector(),
+                vol.Required(
+                    CONF_SENSOR_CLASS,
+                    default=defaults.get(CONF_SENSOR_CLASS, "opening"),
+                ): _select(PARROT_SENSOR_CLASSES, CONF_SENSOR_CLASS),
+            }
+        )
+
+    def _defaults_from(self, title: str, data: dict[str, Any]) -> dict[str, Any]:
+        return {
+            CONF_NAME: title,
+            CONF_PARROT_KIND: data[CONF_PARROT_KIND],
+            CONF_ADDRESS: format_address(data[CONF_ADDRESS]),
+            CONF_SENSOR_CLASS: data.get(CONF_SENSOR_CLASS, "opening"),
+        }
+
+    def _validate(
+        self, user_input: dict[str, Any], exclude: str | None
+    ) -> tuple[dict[str, Any] | None, dict[str, str]]:
+        kind = user_input[CONF_PARROT_KIND]
+        try:
+            address = parse_address(user_input[CONF_ADDRESS])
+        except ValueError:
+            return None, {CONF_ADDRESS: "invalid_parrot_address"}
+        if address > PARROT_MAX_ADDRESS:
+            return None, {CONF_ADDRESS: "invalid_parrot_address"}
+        if kind == PARROT_KIND_SENSOR and address > PARROT_MAX_RX_ADDRESS:
+            return None, {CONF_ADDRESS: "sensor_address"}
+        if address in _used_parrot_addresses(self._get_entry(), exclude):
+            return None, {CONF_ADDRESS: "address_in_use"}
+        data: dict[str, Any] = {CONF_PARROT_KIND: kind, CONF_ADDRESS: address}
+        if kind == PARROT_KIND_SENSOR:
+            data[CONF_SENSOR_CLASS] = user_input[CONF_SENSOR_CLASS]
+        return data, {}
+
+    def _default_title(self, data: dict[str, Any]) -> str:
+        return f"Parrot {format_address(data[CONF_ADDRESS])}"
