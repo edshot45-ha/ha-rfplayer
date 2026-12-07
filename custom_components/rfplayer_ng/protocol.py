@@ -279,6 +279,7 @@ class RfplayerClient:
     def __init__(self, port: str) -> None:
         self.port = port
         self._protocol: _SerialProtocol | None = None
+        self._transport: asyncio.Transport | None = None
         self._answer: asyncio.Future[str] | None = None
         self._request_lock = asyncio.Lock()
         self._frame_listeners: list[FrameCallback] = []
@@ -290,12 +291,15 @@ class RfplayerClient:
         """Ouvre le port, vérifie le RFPlayer et active la réception JSON."""
         loop = asyncio.get_running_loop()
         try:
-            _transport, protocol = await serial_asyncio_fast.create_serial_connection(
+            transport, protocol = await serial_asyncio_fast.create_serial_connection(
                 loop, lambda: _SerialProtocol(self), self.port, baudrate=BAUDRATE
             )
         except Exception as err:  # noqa: BLE001 - pyserial lève des types variés
             raise RfplayerError(f"Impossible d'ouvrir {self.port} : {err}") from err
+        # Le transport renvoyé est utilisable tout de suite ; connection_made()
+        # du protocole n'est appelé qu'au tour de boucle suivant.
         self._protocol = protocol
+        self._transport = transport
         self.connected = True
         try:
             self.info = parse_hello(await self.request("HELLO"))
@@ -308,18 +312,19 @@ class RfplayerClient:
     async def disconnect(self) -> None:
         """Ferme le port série."""
         self.connected = False
-        if self._protocol and self._protocol.transport:
+        if self._transport is not None:
             # abort() ferme tout de suite, même si des données attendent d'être
             # envoyées ; close() pourrait garder le port verrouillé indéfiniment.
-            self._protocol.transport.abort()
+            self._transport.abort()
+        self._transport = None
         self._protocol = None
 
     async def send(self, command: str) -> None:
         """Envoie une commande sans attendre de réponse."""
-        if not self.connected or not self._protocol or not self._protocol.transport:
+        if not self.connected or self._transport is None:
             raise RfplayerError("RFPlayer non connecté")
         _LOGGER.debug("Envoi : %s%s", COMMAND_PREFIX, command)
-        self._protocol.transport.write(f"{COMMAND_PREFIX}{command}\r".encode("latin-1"))
+        self._transport.write(f"{COMMAND_PREFIX}{command}\r".encode("latin-1"))
 
     async def request(self, command: str, timeout: float | None = None) -> str:
         """Envoie une commande qui renvoie une réponse (HELLO, STATUS, PING)."""

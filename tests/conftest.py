@@ -68,7 +68,8 @@ class FakeSerial:
             raise OSError("port absent")
         protocol = protocol_factory()
         self.transport = FakeTransport(protocol, self.answer_hello)
-        protocol.connection_made(self.transport)
+        # Comme serial_asyncio_fast : connection_made() au tour de boucle suivant.
+        loop.call_soon(protocol.connection_made, self.transport)
         return self.transport, protocol
 
 
